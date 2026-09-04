@@ -3,6 +3,35 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
+  "bin": {
+    "mcp-typescript-starter": "dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "server.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lukegskw/mcp-typescript-starter.git"
+  },
+  "homepage": "https://github.com/lukegskw/mcp-typescript-starter#readme",
+  "bugs": {
+    "url": "https://github.com/lukegskw/mcp-typescript-starter/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "typescript",
+    "mcp-server",
+    "claude",
+    "codex",
+    "gemini"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "A production-conscious TypeScript starter for Model Context Protocol servers.",
   "type": "module",
   "engines": {
@@ -18,8 +47,10 @@
     "start": "node dist/main.js",
     "test": "vitest run",
     "test:integration": "vitest run tests/integration",
+    "test:package": "node scripts/check-package.mjs",
     "test:unit": "vitest run tests/unit",
     "test:watch": "vitest",
+    "release:prepare": "node scripts/prepare-release.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

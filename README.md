@@ -8,7 +8,8 @@
 **MCP TypeScript Starter** is a production-conscious foundation for building a
 [Model Context Protocol](https://modelcontextprotocol.io/) server with TypeScript.
 It includes one typed example tool, stdio and Streamable HTTP transports, strict
-validation, tests, a hardened container, and automated GHCR publication.
+validation, tests, a hardened container, npm artifact verification, automated GHCR
+publication, and opt-in npm/MCP Registry releases.
 
 Clone it, replace the example domain, and keep the infrastructure that real MCP
 servers need.
@@ -24,6 +25,7 @@ servers need.
 - [Configuration](#configuration)
 - [MCP client setup](#mcp-client-setup)
 - [Customizing the starter](#customizing-the-starter)
+- [Distribution and releases](#distribution-and-releases)
 - [Verification](#verification)
 - [Limitations](#limitations)
 - [Contributing](#contributing)
@@ -67,7 +69,9 @@ database, persistent storage, authentication, or external service dependency.
 - Handles SIGINT and SIGTERM with idempotent graceful shutdown.
 - Runs as a non-root container with read-only-root-filesystem support.
 - Tests configuration, stdio wiring, MCP behavior, Hono routes, and real HTTP traffic.
+- Packs, installs, and starts the npm artifact in CI before it can be published.
 - Publishes multi-architecture images only after quality checks pass.
+- Provides an opt-in, resumable release workflow for npm, GHCR, and the MCP Registry.
 
 ## MCP tools
 
@@ -234,6 +238,35 @@ For a client that launches a local stdio server:
 }
 ```
 
+After publishing a project derived from this starter, clients can launch its pinned npm
+package without cloning the repository:
+
+```json
+{
+  "mcpServers": {
+    "example": {
+      "command": "npx",
+      "args": ["--yes", "@example/example-mcp@0.1.0"]
+    }
+  }
+}
+```
+
+When testing the published command from inside its own source checkout, some npm
+versions prefer the root package. Use the local `node dist/main.js` configuration above
+or set the MCP server's working directory outside the checkout.
+
+Claude Code and Codex accept the equivalent CLI definitions:
+
+```sh
+claude mcp add --transport stdio example -- npx --yes @example/example-mcp@0.1.0
+codex mcp add example -- npx --yes @example/example-mcp@0.1.0
+```
+
+Gemini CLI uses the same `mcpServers` JSON structure in its `settings.json`. Add any
+domain credentials through each client's environment configuration and keep those files
+private.
+
 To let a local client launch the container over stdio, use `docker run -i --rm` and pass
 `--transport stdio` after the image name. `-i` is required so the client can exchange
 MCP messages through standard input and output.
@@ -249,11 +282,52 @@ The main extension points are intentionally direct:
 2. Define strict input and output schemas before writing the handler.
 3. Register the tool in [`src/server.ts`](src/server.ts).
 4. Add MCP behavior tests and any domain integration tests.
-5. Replace the package name, server identity, image references, and README content.
+5. Replace the package name, executable name, server identity, image references,
+   repository metadata, and README content.
+6. Keep `private: true` until the distribution checklist below is complete.
 
 Keep tool modules responsible for their own schemas and handlers. Keep transport modules
 independent from domain tools. Introduce services or persistence only when real behavior
 requires them.
+
+## Distribution and releases
+
+The starter verifies its npm artifact on every pull request but cannot publish by
+default. This prevents a newly generated repository from releasing under the starter's
+identity.
+
+To enable distribution in a derived project:
+
+1. Update `name`, `bin`, `repository`, `homepage`, `bugs`, and `keywords` in
+   `package.json`. Add `mcpName` with the official reverse-DNS MCP name.
+2. Copy `server.example.json` to `server.json`, then replace its name, repository, npm
+   identifier, OCI identifier, description, and environment variables. Use an exact OCI
+   version tag, not `latest`.
+3. Update `SERVER_NAME` in `src/server.ts` and the default MCP server label in the
+   `Dockerfile`.
+4. Run `pnpm test:package`, then remove `private: true` from `package.json`.
+5. Configure npm Trusted Publishing for `.github/workflows/publish.yml`, or add an
+   `NPM_TOKEN` repository secret as a fallback.
+6. Create the repository variable `MCP_RELEASE_ENABLED` with the value `true` only when
+   all identities and registry permissions are ready.
+
+Prepare a release with one command:
+
+```sh
+pnpm release:prepare 0.1.0
+```
+
+This synchronizes the package version, Registry version, npm package version, and OCI
+tag. Review and commit the result, then push it to `main`. The release workflow runs all
+quality gates, validates `server.json`, creates `v0.1.0`, and publishes the versioned
+container, npm package, MCP Registry entry, and GitHub release.
+
+The regular container workflow owns `latest`, branch, pull-request, and SHA tags. The
+release workflow exclusively owns immutable version tags and checks each external
+artifact independently, so rerunning a partial release resumes the missing work.
+
+See [the distribution design](docs/distribution-design.md) for the reliability and
+ownership decisions behind this workflow.
 
 ## Verification
 
@@ -267,6 +341,7 @@ pnpm typecheck
 pnpm test:unit
 pnpm test:integration
 pnpm build
+pnpm test:package
 ```
 
 For container changes:

@@ -2,7 +2,12 @@ import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { echoOutputSchema, startStdioTransport } from "../../src/index.js";
+import {
+  echoOutputSchema,
+  SERVER_NAME,
+  SERVER_VERSION,
+  startStdioTransport,
+} from "../../src/index.js";
 
 const connections: Array<() => Promise<void>> = [];
 
@@ -26,6 +31,10 @@ afterEach(async () => {
 describe("MCP server", () => {
   it("publishes the typed echo tool with safe annotations", async () => {
     const client = await connect();
+    expect(client.getServerVersion()).toEqual({
+      name: SERVER_NAME,
+      version: SERVER_VERSION,
+    });
     const tools = await client.listTools();
 
     expect(tools.tools).toHaveLength(1);

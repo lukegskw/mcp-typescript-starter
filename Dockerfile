@@ -14,6 +14,9 @@ FROM node:24-bookworm-slim
 
 ENV NODE_ENV=production
 
+ARG MCP_SERVER_NAME=io.github.lukegskw/mcp-typescript-starter
+LABEL io.modelcontextprotocol.server.name="${MCP_SERVER_NAME}"
+
 RUN groupadd --gid 10001 mcp \
     && useradd --create-home --uid 10001 --gid 10001 mcp
 WORKDIR /app
