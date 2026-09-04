@@ -35,6 +35,9 @@ describe("MCP server", () => {
       name: SERVER_NAME,
       version: SERVER_VERSION,
     });
+    expect(client.getInstructions()).toContain(
+      "Use the echo tool to verify that the MCP connection",
+    );
     const tools = await client.listTools();
 
     expect(tools.tools).toHaveLength(1);
@@ -48,8 +51,21 @@ describe("MCP server", () => {
         openWorldHint: false,
       },
     });
-    expect(tools.tools[0]?.inputSchema).toBeDefined();
-    expect(tools.tools[0]?.outputSchema).toBeDefined();
+    expect(tools.tools[0]?.description).toContain(
+      "without external side effects",
+    );
+    expect(JSON.stringify(tools.tools[0]?.inputSchema)).toContain(
+      "Non-empty message to echo unchanged",
+    );
+    expect(JSON.stringify(tools.tools[0]?.inputSchema)).toContain(
+      "at most 20 entries",
+    );
+    expect(JSON.stringify(tools.tools[0]?.outputSchema)).toContain(
+      "The validated message supplied by the caller.",
+    );
+    expect(JSON.stringify(tools.tools[0]?.outputSchema)).toContain(
+      "at most 20 entries",
+    );
   });
 
   it("echoes validated structured input", async () => {

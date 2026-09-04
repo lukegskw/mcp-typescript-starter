@@ -46,6 +46,7 @@
     "lint": "eslint .",
     "start": "node dist/main.js",
     "test": "vitest run",
+    "test:distribution": "node scripts/check-distribution.mjs",
     "test:integration": "vitest run tests/integration",
     "test:package": "node scripts/check-package.mjs",
     "test:unit": "vitest run tests/unit",

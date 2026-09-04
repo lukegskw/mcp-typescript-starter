@@ -35,33 +35,24 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
       - name: Validate identity, versions, and release state
         id: release
         shell: bash
         run: |
           set -euo pipefail
-          test -f server.json
+          node scripts/check-distribution.mjs
 
           PACKAGE_NAME=$(jq -r '.name' package.json)
           PACKAGE_VERSION=$(jq -r '.version' package.json)
-          PACKAGE_PRIVATE=$(jq -r '.private // false' package.json)
-          PACKAGE_MCP_NAME=$(jq -r '.mcpName // empty' package.json)
-          PACKAGE_BIN_COUNT=$(jq -r 'if (.bin | type) == "object" then (.bin | length) elif (.bin | type) == "string" and (.bin | length) > 0 then 1 else 0 end' package.json)
           SERVER_NAME=$(jq -r '.name' server.json)
-          SERVER_VERSION=$(jq -r '.version' server.json)
-          NPM_IDENTIFIER=$(jq -r '.packages[] | select(.registryType == "npm") | .identifier' server.json)
-          NPM_VERSION=$(jq -r '.packages[] | select(.registryType == "npm") | .version' server.json)
           OCI_IDENTIFIER=$(jq -r '.packages[] | select(.registryType == "oci") | .identifier' server.json)
           RELEASE_TAG="v$PACKAGE_VERSION"
-
-          test "$PACKAGE_PRIVATE" = "false"
-          test "$PACKAGE_BIN_COUNT" -gt 0
-          test -n "$PACKAGE_MCP_NAME"
-          test "$PACKAGE_MCP_NAME" = "$SERVER_NAME"
-          test "$SERVER_VERSION" = "$PACKAGE_VERSION"
-          test "$NPM_IDENTIFIER" = "$PACKAGE_NAME"
-          test "$NPM_VERSION" = "$PACKAGE_VERSION"
-          test "$OCI_IDENTIFIER" = "ghcr.io/${GITHUB_REPOSITORY}:$PACKAGE_VERSION"
 
           PACKAGE_NAME_ENCODED=$(printf '%s' "$PACKAGE_NAME" | jq -sRr @uri)
           SERVER_NAME_ENCODED=$(printf '%s' "$SERVER_NAME" | jq -sRr @uri)

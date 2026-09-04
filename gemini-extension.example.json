@@ -1,0 +1,11 @@
+{
+  "name": "example-mcp",
+  "version": "0.1.0",
+  "description": "Replace this description with the purpose of your MCP server for Gemini CLI.",
+  "mcpServers": {
+    "example": {
+      "command": "npx",
+      "args": ["--yes", "@example/example-mcp@latest"]
+    }
+  }
+}

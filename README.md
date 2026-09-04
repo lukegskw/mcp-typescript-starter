@@ -59,6 +59,7 @@ database, persistent storage, authentication, or external service dependency.
 ## Features
 
 - Registers tools with strict Zod input and output schemas.
+- Demonstrates server instructions and descriptions for every tool input and output.
 - Returns both human-readable content and typed structured content.
 - Includes accurate MCP safety annotations.
 - Supports stdio and stateless Streamable HTTP.
@@ -72,6 +73,8 @@ database, persistent storage, authentication, or external service dependency.
 - Packs, installs, and starts the npm artifact in CI before it can be published.
 - Publishes multi-architecture images only after quality checks pass.
 - Provides an opt-in, resumable release workflow for npm, GHCR, and the MCP Registry.
+- Validates release identity and metadata locally with the same checks used by CI.
+- Provides an opt-in Gemini CLI extension manifest for gallery discovery.
 
 ## MCP tools
 
@@ -290,6 +293,12 @@ Keep tool modules responsible for their own schemas and handlers. Keep transport
 independent from domain tools. Introduce services or persistence only when real behavior
 requires them.
 
+Treat tool metadata as part of the public API. Describe every input and output field,
+state prerequisites and side effects in each tool description, publish accurate safety
+annotations, and add server instructions when callers need to understand a workflow
+across multiple tools. The behavior test demonstrates how to inspect the definitions an
+MCP client actually receives.
+
 ## Distribution and releases
 
 The starter verifies its npm artifact on every pull request but cannot publish by
@@ -305,11 +314,33 @@ To enable distribution in a derived project:
    version tag, not `latest`.
 3. Update `SERVER_NAME` in `src/server.ts` and the default MCP server label in the
    `Dockerfile`.
-4. Run `pnpm test:package`, then remove `private: true` from `package.json`.
+4. Run `pnpm test:package`, then remove `private: true` from `package.json` and run
+   `pnpm test:distribution`. The distribution check rejects stale versions, mismatched
+   package/Registry/container identities, and remaining starter placeholders.
 5. Configure npm Trusted Publishing for `.github/workflows/publish.yml`, or add an
    `NPM_TOKEN` repository secret as a fallback.
 6. Create the repository variable `MCP_RELEASE_ENABLED` with the value `true` only when
    all identities and registry permissions are ready.
+
+### Optional Gemini CLI gallery distribution
+
+To make a derived server installable as a Gemini CLI extension, copy and customize the
+example manifest:
+
+```sh
+cp gemini-extension.example.json gemini-extension.json
+```
+
+Replace the extension name, description, MCP server key, npm package, and any settings.
+Represent required credentials with environment substitutions such as
+`${EXAMPLE_API_KEY}` and declare a matching `settings` entry; mark keys, passwords,
+secrets, and tokens as `sensitive: true`. Add the `gemini-cli-extension` GitHub topic
+after the customized manifest is committed.
+
+The [Gemini gallery](https://geminicli.com/docs/extensions/releasing/) crawls public
+tagged repositories that have that topic and a `gemini-extension.json` at the repository
+root. The release preparation script updates the manifest version automatically when the
+optional file exists. Projects that do not create it retain the same release behavior.
 
 Prepare a release with one command:
 
@@ -317,10 +348,11 @@ Prepare a release with one command:
 pnpm release:prepare 0.1.0
 ```
 
-This synchronizes the package version, Registry version, npm package version, and OCI
-tag. Review and commit the result, then push it to `main`. The release workflow runs all
-quality gates, validates `server.json`, creates `v0.1.0`, and publishes the versioned
-container, npm package, MCP Registry entry, and GitHub release.
+This synchronizes the package version, Registry version, npm package version, OCI tag,
+and optional Gemini extension version. Review and commit the result, run
+`pnpm test:distribution`, then push it to `main`. The release workflow runs all quality
+gates, validates the same distribution contract, creates `v0.1.0`, and publishes the
+versioned container, npm package, MCP Registry entry, and GitHub release.
 
 The regular container workflow owns `latest`, branch, pull-request, and SHA tags. The
 release workflow exclusively owns immutable version tags and checks each external
@@ -342,6 +374,7 @@ pnpm test:unit
 pnpm test:integration
 pnpm build
 pnpm test:package
+pnpm test:distribution
 ```
 
 For container changes:

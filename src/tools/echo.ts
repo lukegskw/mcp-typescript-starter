@@ -6,18 +6,29 @@ const metadataSchema = z
   .refine(
     (metadata) => Object.keys(metadata).length <= 20,
     "metadata cannot contain more than 20 entries",
+  )
+  .describe(
+    "Optional string metadata to echo unchanged; accepts at most 20 entries with keys up to 64 characters and values up to 1,024 characters.",
   );
 
 export const echoInputSchema = z
   .object({
-    message: z.string().min(1).max(10_000),
+    message: z
+      .string()
+      .min(1)
+      .max(10_000)
+      .describe(
+        "Non-empty message to echo unchanged, up to 10,000 characters.",
+      ),
     metadata: metadataSchema.optional(),
   })
   .strict();
 
 export const echoOutputSchema = z
   .object({
-    message: z.string(),
+    message: z
+      .string()
+      .describe("The validated message supplied by the caller."),
     metadata: metadataSchema.optional(),
   })
   .strict();
@@ -27,7 +38,8 @@ export const registerEchoTool = (server: McpServer): void => {
     "echo",
     {
       title: "Echo",
-      description: "Echo a validated message and optional string metadata.",
+      description:
+        "Echo a validated message and optional string metadata without external side effects. Use this example tool to verify MCP connectivity and structured responses; it does not persist data or contact external services.",
       inputSchema: echoInputSchema,
       outputSchema: echoOutputSchema,
       annotations: {

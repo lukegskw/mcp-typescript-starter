@@ -58,6 +58,9 @@ jobs:
       - name: Smoke-test npm package
         run: pnpm test:package
 
+      - name: Validate distribution metadata
+        run: pnpm test:distribution
+
   build:
     needs: quality
     runs-on: ubuntu-latest
